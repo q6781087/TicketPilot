@@ -1,0 +1,87 @@
+﻿@page "/"
+@rendermode InteractiveServer
+
+<PageTitle>工单 · 智能体进车间</PageTitle>
+
+<div class="workorder-app">
+    <header class="app-header">
+        <h1>工单</h1>
+        <span class="badge">@drafts.Count 条待确认</span>
+    </header>
+
+    @* 三个页签：我的 / 待确认 / 今日 *@
+    <nav class="tabs" role="tablist">
+        @foreach (var tab in tabs)
+        {
+            <button type="button" role="tab"
+                    class="tab @(activeTab == tab ? "active" : "")"
+                    aria-selected="@(activeTab == tab)"
+                    @onclick="() => activeTab = tab">
+                @tab
+            </button>
+        }
+    </nav>
+
+    @* 单列卡片流 *@
+    <main class="card-list">
+        @foreach (var card in VisibleCards)
+        {
+            <article class="card">
+                <div class="card-top">
+                    <span class="ticket-no">@card.No</span>
+                    <span class="status status-@card.StatusCss">@card.StatusText</span>
+                </div>
+                <h2 class="card-title">@card.Equipment · @card.Fault</h2>
+                <p class="card-meta">@card.Line · @card.Time</p>
+                <div class="card-actions">
+                    <button type="button" class="btn-primary" @onclick="() => Open(card)">查看</button>
+                </div>
+            </article>
+        }
+    </main>
+
+    @* 底部大按钮导航，触控目标 44px 以上 *@
+    <nav class="bottom-nav">
+        <button type="button" class="nav-btn active">工单</button>
+        <button type="button" class="nav-btn">待确认</button>
+        <button type="button" class="nav-btn">交班</button>
+    </nav>
+
+    @if (selected is not null)
+    {
+        <div class="sheet" @onclick="() => selected = null">
+            <div class="sheet-body" @onclick:stopPropagation="true">
+                <h2>@selected.No · @selected.Equipment</h2>
+                <p>@selected.Fault</p>
+                <p class="card-meta">@selected.Line · @selected.Time</p>
+                <p class="hint">此处是智能体生成的草稿，确认后才提交。</p>
+                <button type="button" class="btn-primary" @onclick="() => selected = null">关闭</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private sealed record Card(string No, string Equipment, string Fault, string Line,
+        string Time, string StatusCss, string StatusText, string Tab);
+
+    private readonly string[] tabs = ["我的", "待确认", "今日"];
+    private string activeTab = "我的";
+    private Card? selected;
+
+    // 虚构示例数据。真实项目从只读 MCP 工具取。
+    private readonly List<Card> drafts =
+    [
+        new("WO-2601", "螺杆空压机", "压力上不去，已换滤芯", "3号线", "11-25 09:12",
+            "draft", "待确认", "待确认"),
+        new("WO-2599", "卧式注塑机", "合模机构异响", "5号线", "11-18 14:30",
+            "doing", "处理中", "我的"),
+        new("WO-2588", "冷冻式干燥机", "电机温度偏高", "3号线", "10-12 08:05",
+            "done", "已关闭", "今日"),
+    ];
+
+    private IEnumerable<Card> VisibleCards =>
+        drafts.Where(c => c.Tab == activeTab);
+
+    private void Open(Card card) => selected = card;
+}

@@ -1,0 +1,4 @@
+# 运行期 SQLite 数据库（首次启动由 DraftStore 种子代码生成）
+App_Data/*.db
+App_Data/*.db-shm
+App_Data/*.db-wal

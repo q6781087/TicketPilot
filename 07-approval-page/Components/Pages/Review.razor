@@ -1,0 +1,148 @@
+@page "/review"
+@rendermode InteractiveServer
+@inject DraftStore Store
+
+<PageTitle>待确认 · 智能体进车间</PageTitle>
+
+<div class="workorder-app">
+    <header class="app-header">
+        <h1>待确认</h1>
+        <span class="badge">@pending.Count 条草稿</span>
+    </header>
+
+    <main class="card-list">
+        @foreach (var entry in Store.All)
+        {
+            <article class="card">
+                <div class="card-top">
+                    <span class="ticket-no">@entry.Current.No · v@entry.Version</span>
+                    <span class="status status-@StatusCss(entry.Status)">@StatusText(entry.Status)</span>
+                </div>
+                <h2 class="card-title">@entry.Current.Equipment · @entry.Current.Fault</h2>
+                <p class="card-meta">@entry.Current.Line · 负责人：@entry.Current.Owner</p>
+
+                @* 草稿态：编辑绑定的是副本，不是仓储里的 record *@
+                @if (entry.Status == DraftStatus.Draft)
+                {
+                    <label class="field">
+                        <span>负责人</span>
+                        <input @bind="edit[entry.Current.No].Owner" />
+                    </label>
+                    <label class="field">
+                        <span>处理建议</span>
+                        <input @bind="edit[entry.Current.No].Suggestion" />
+                    </label>
+                    <div class="card-actions">
+                        <button type="button" class="btn-primary"
+                                @onclick="() => DoConfirm(entry.Current.No)">确认提交</button>
+                    </div>
+                }
+
+                @* 已确认：锁定编辑，只给撤回 *@
+                @if (entry.Status == DraftStatus.Confirmed)
+                {
+                    <p class="locked">已提交 @entry.ConfirmedAt?.ToString("HH:mm:ss")，字段锁定</p>
+                    <div class="card-actions">
+                        <button type="button" class="btn-ghost"
+                                @onclick="() => DoWithdraw(entry.Current.No)">撤回</button>
+                    </div>
+                }
+
+                @* 已撤回：可重新打开再编辑 *@
+                @if (entry.Status == DraftStatus.Withdrawn)
+                {
+                    <p class="hint">已撤回，内容恢复到提交前的快照</p>
+                    <div class="card-actions">
+                        <button type="button" class="btn-ghost"
+                                @onclick="() => DoReopen(entry.Current.No)">重新编辑</button>
+                    </div>
+                }
+
+                @if (entry.History.Count > 0)
+                {
+                    <details class="trace">
+                        <summary>轨迹（@entry.History.Count 条）</summary>
+                        @foreach (var line in entry.History)
+                        {
+                            <div>@line</div>
+                        }
+                    </details>
+                }
+            </article>
+        }
+    </main>
+
+    <nav class="bottom-nav">
+        <a class="nav-btn" href="/">工单</a>
+        <a class="nav-btn active" href="/review">待确认</a>
+        <a class="nav-btn" href="/">交班</a>
+    </nav>
+</div>
+
+@code {
+    // 可写编辑副本。record 的 init-only 属性无法直接 @bind。
+    private sealed class EditModel
+    {
+        public string Owner { get; set; } = "";
+        public string Suggestion { get; set; } = "";
+    }
+
+    private readonly Dictionary<string, EditModel> edit = new();
+
+    protected override void OnInitialized()
+    {
+        foreach (var entry in Store.All)
+        {
+            edit[entry.Current.No] = new EditModel
+            {
+                Owner = entry.Current.Owner,
+                Suggestion = entry.Current.Suggestion
+            };
+        }
+    }
+
+    private IReadOnlyCollection<DraftEntry> pending =>
+        Store.All.Where(e => e.Status == DraftStatus.Draft).ToArray();
+
+    private void DoConfirm(string no)
+    {
+        var entry = Store.Get(no);
+        if (entry is null) return;
+        var e = edit[no];
+
+        // 先把副本写回仓储，再确认。两次都在仓储里完成，页面不碰快照。
+        Store.Update(no, entry.Current with
+        {
+            Owner = e.Owner,
+            Suggestion = e.Suggestion
+        });
+        Store.Confirm(no);
+    }
+
+    private void DoWithdraw(string no) => Store.Withdraw(no);
+
+    private void DoReopen(string no)
+    {
+        if (!Store.Reopen(no)) return;
+        var entry = Store.Get(no)!;
+        edit[no] = new EditModel
+        {
+            Owner = entry.Current.Owner,
+            Suggestion = entry.Current.Suggestion
+        };
+    }
+
+    private static string StatusCss(DraftStatus s) => s switch
+    {
+        DraftStatus.Draft => "draft",
+        DraftStatus.Confirmed => "done",
+        _ => "doing"
+    };
+
+    private static string StatusText(DraftStatus s) => s switch
+    {
+        DraftStatus.Draft => "待确认",
+        DraftStatus.Confirmed => "已提交",
+        _ => "已撤回"
+    };
+}

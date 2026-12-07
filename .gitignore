@@ -1,0 +1,18 @@
+# 构建产物
+bin/
+obj/
+.vs/
+*.user
+
+# 运行期 SQLite 数据库（首次启动由种子代码生成）
+App_Data/*.db
+App_Data/*.db-shm
+App_Data/*.db-wal
+
+# 密钥与本地配置（Key 只走环境变量，永不入库）
+*.env
+appsettings.Local.json
+
+# Rider / VS Code
+.idea/
+.vscode/

@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/01-workorder-agent/">
+    <Project Path="01-workorder-agent/WorkOrderAgent.csproj" />
+  </Folder>
+  <Folder Name="/02-agent-hello/">
+    <Project Path="02-agent-hello/AgentHello.csproj" />
+  </Folder>
+  <Folder Name="/03-session-keys/">
+    <Project Path="03-session-keys/SessionKeys.csproj" />
+  </Folder>
+  <Folder Name="/04-mcp-server/">
+    <Project Path="04-mcp-server/WorkOrderMcp.AgentDemo/WorkOrderMcp.AgentDemo.csproj" />
+    <Project Path="04-mcp-server/WorkOrderMcp.Server/WorkOrderMcp.Server.csproj" />
+    <Project Path="04-mcp-server/WorkOrderMcp.SmokeTest/WorkOrderMcp.SmokeTest.csproj" />
+  </Folder>
+  <Folder Name="/05-field-mapping/">
+    <Project Path="05-field-mapping/FieldMapping.csproj" />
+  </Folder>
+  <Folder Name="/07-approval-page/">
+    <Project Path="07-approval-page/ApprovalPage.csproj" />
+  </Folder>
+  <Project Path="06-blazor-pwa/06-blazor-pwa.csproj" />
+</Solution>

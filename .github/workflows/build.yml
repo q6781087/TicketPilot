@@ -1,0 +1,27 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore TicketPilot.slnx
+
+      - name: Build
+        run: dotnet build TicketPilot.slnx --no-restore -c Release
+
+      # 不跑依赖模型的示例：没有 API Key，CI 里跑只会失败。
+      # 只构建，保证每个 tag 的源码都能编译。
