@@ -61,3 +61,14 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+###############################################################################
+# GitHub Linguist：语言统计口径
+#
+# Blazor 模板自带的 Bootstrap 是第三方库，两个项目加起来约 12 万行 CSS，
+# 不排除的话 GitHub 仓库语言会显示成 CSS。标记为 vendored 后不计入统计。
+# 注意：这里的模式必须带 ** 前缀才能匹配任意层级下的 wwwroot/lib。
+###############################################################################
+**/wwwroot/lib/** linguist-vendored
+
+*.razor linguist-language=C#
