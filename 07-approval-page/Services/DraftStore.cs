@@ -228,6 +228,46 @@ public sealed class DraftStore
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// 新增一条草稿。编号已存在则返回 false，不覆盖。
+    /// 智能体的输出（拍照、语音、一句话）都从这里进，状态一律是 Draft。
+    /// </summary>
+    public bool Add(WorkOrderDraft draft)
+    {
+        if (string.IsNullOrWhiteSpace(draft.No)) return false;
+
+        using var conn = Open();
+        using var tx = conn.BeginTransaction();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT INTO Drafts
+                    (No, Equipment, Fault, Line, Owner, Suggestion, Status, Version, ConfirmedAt, SnapshotJson)
+                VALUES
+                    ($no, $equip, $fault, $line, $owner, $sugg, $status, 1, NULL, NULL)
+                """;
+            cmd.Parameters.AddWithValue("$no", draft.No);
+            cmd.Parameters.AddWithValue("$equip", draft.Equipment);
+            cmd.Parameters.AddWithValue("$fault", draft.Fault);
+            cmd.Parameters.AddWithValue("$line", draft.Line);
+            cmd.Parameters.AddWithValue("$owner", draft.Owner);
+            cmd.Parameters.AddWithValue("$sugg", draft.Suggestion);
+            cmd.Parameters.AddWithValue("$status", (int)DraftStatus.Draft);
+            try
+            {
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19)  // UNIQUE 冲突
+            {
+                return false;
+            }
+        }
+        AppendHistory(conn, tx, draft.No, $"v1 草稿创建 {DateTimeOffset.Now:HH:mm:ss}");
+        tx.Commit();
+        return true;
+    }
+
     /// <summary>人工编辑。只有草稿态能改，已确认的锁定。</summary>
     public bool Update(string no, WorkOrderDraft edited)
     {

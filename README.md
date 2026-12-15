@@ -18,6 +18,12 @@
 | `06-blazor-pwa/` | 06 手机端第一屏：工单卡片流加 PWA | `v0.6` | Blazor Web App + PWA |
 | `07-approval-page/` | 07 待确认页：草稿、人工确认、快照可撤回 | `v0.7` | SQLite 持久化草稿状态机 |
 | — | 08 把八周的东西打包成一个能跑的仓库 | `v0.8` | 本仓库的 License / README / CI |
+| `09-photo-nameplate/` | 09 拍照识铭牌：照片进去，草稿出来 | `v0.9` | 多模态识别 + 草稿预填，需视觉模型 |
+| `10-voice-note/` | 10 语音口述故障：说完一段话，草稿就有了 | `v0.10` | ASR 转写 + 字段抽取，需语音服务 |
+| `11-scan-asset/` | 11 扫码查设备档案和历史工单 | `v0.11` | 二维码白名单 + 只读 MCP 工具 + 历史摘要草稿 |
+| `12-tool-arguments/` | 12 工具参数只让模型选，不让它编 | `v0.12` | 枚举 schema + 服务端二次校验 + 11 组边界用例 |
+| `13-excel-export/` | 13 工厂没有 API：Excel 导出文件做数据入口 | `v0.13` | CSV UTF-8、字段映射、坏行报告、只读 MCP 查询 |
+| `14-call-trace/` | 14 系统答错了，怎么查到是哪一次调用 | `v0.14` | IChatClient 包装、JSONL 调用日志、错误消息脱敏 |
 
 ## 技术基线
 
@@ -74,6 +80,82 @@ cd 05-field-mapping && dotnet run
 cd 06-blazor-pwa && dotnet run
 cd 07-approval-page && dotnet run   # 打开 /review
 ```
+
+### 3b. 第 09 篇：拍照识铭牌（需要支持视觉的模型）
+
+```bash
+cd 09-photo-nameplate
+dotnet run -- sample-nameplate.png   # 用示例铭牌图，也可换成自己的照片
+```
+
+识别结果会写成一条 `Draft` 草稿，落到独立的 `App_Data/photo-drafts.db`，不污染第 07 篇数据。
+说明：模型必须支持图片输入；纯文本模型会忽略图片块，字段读不出来。
+
+### 3c. 第 10 篇：语音口述（需要 ASR 服务）
+
+```bash
+cd 10-voice-note
+dotnet run -- sample-voice.wav   # 占位音频，换成自己的 wav/mp3 录音
+```
+
+需要两组环境变量：`ASR_BASE_URL` / `ASR_API_KEY` / `ASR_MODEL`（语音转写）和
+`LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`（字段抽取）。两组可以填同一个服务。
+结果落到独立的 `App_Data/voice-drafts.db`。注意示例 wav 是 1 秒正弦波占位，不是人说话。
+
+### 3d. 第 11 篇：扫码查档案（本地演示不需要模型 Key）
+
+```bash
+cd 11-scan-asset/ScanAsset
+dotnet run -c Release -- "TP-1001" --demo
+# 也可以传白名单内的扫码链接：
+dotnet run -c Release -- "https://ticketpilot.example.com/scan?asset=TP-1001" --demo
+# 二维码白名单自检：
+dotnet run -c Release -- --self-test
+```
+
+程序会启动 `AssetMcp.Server`，调用档案与历史工单两个只读工具，再写入独立的
+`App_Data/scan-drafts.db`。本次故障现象保留为待人工填写，不会拿历史故障冒充新故障。
+去掉 `--demo` 并配置 `LLM_*` 环境变量后，会增加模型整理步骤。`ticketpilot.example.com`
+是示例占位域名，实际使用前改成自己的配置。
+
+### 3e. 第 12 篇：工具参数边界
+
+```bash
+cd 12-tool-arguments/WorkOrderArgs.Demo
+dotnet run -c Release
+# 配置 LLM_* 后，可加 --agent 实测真实模型工具调用：
+dotnet run -c Release -- --agent
+```
+
+示例打印 `search_work_orders` 的 JSON schema，并运行 11 组参数用例：合法枚举、
+大小写归一、数字归一、未定义枚举、中文产线、未知设备类型、注入样式文本、
+`limit` 越界、正常关键字等。注意 schema 负责引导模型，服务端仍需二次校验。
+
+### 3f. 第 13 篇：Excel 导出 CSV 做只读工具
+
+```bash
+cd 13-excel-export/CsvQuery.Demo
+dotnet run -c Release
+# 配置 LLM_* 后可加 --agent 实测模型工具调用
+```
+
+示例用 .NET 自带 `TextFieldParser` 读取 `CsvMcp.Server/data/equipment-export.csv`，
+验证中文表头、引号内逗号、空行和坏行记录，再通过 stdio MCP 暴露
+`search_equipment` 与 `get_import_report` 两个只读工具。示例只接 CSV UTF-8，
+不直接解析 `.xlsx`。CSV 在服务端启动时读取一次，替换文件后需要重启服务。
+
+### 3g. 第 14 篇：模型调用追踪
+
+```bash
+cd 14-call-trace
+dotnet run -c Release
+# 配置 LLM_* 后可加 --real 走真实端点
+```
+
+示例用 `ObservingChatClient` 包住 `IChatClient`，把调用编号、工单号、提示词版本、
+模型、耗时、成功状态、输入输出哈希和工具名写进 `App_Data/model-calls.jsonl`。
+默认用本地模拟模型跑一通成功和一通失败调用，错误消息里的 Bearer Key 会被脱敏。
+示例只覆盖非流式调用；流式调用需要在 `GetStreamingResponseAsync` 里同样打点。
 
 ### 4. 第 07 篇的 SQLite 数据库
 

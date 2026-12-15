@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.28.0" />
+    <!-- 复用第 07 篇的草稿状态机：图片识别完直接灌进同一套草稿 -->
+    <ProjectReference Include="../07-approval-page/ApprovalPage.csproj" />
+  </ItemGroup>
+
+</Project>

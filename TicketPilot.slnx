@@ -19,5 +19,26 @@
   <Folder Name="/07-approval-page/">
     <Project Path="07-approval-page/ApprovalPage.csproj" />
   </Folder>
+  <Folder Name="/09-photo-nameplate/">
+    <Project Path="09-photo-nameplate/PhotoNameplate.csproj" />
+  </Folder>
+  <Folder Name="/10-voice-note/">
+    <Project Path="10-voice-note/VoiceNote.csproj" />
+  </Folder>
+  <Folder Name="/11-scan-asset/">
+    <Project Path="11-scan-asset/AssetMcp.Server/AssetMcp.Server.csproj" />
+    <Project Path="11-scan-asset/ScanAsset/ScanAsset.csproj" />
+  </Folder>
+  <Folder Name="/12-tool-arguments/">
+    <Project Path="12-tool-arguments/WorkOrderArgs.Server/WorkOrderArgs.Server.csproj" />
+    <Project Path="12-tool-arguments/WorkOrderArgs.Demo/WorkOrderArgs.Demo.csproj" />
+  </Folder>
+  <Folder Name="/13-excel-export/">
+    <Project Path="13-excel-export/CsvMcp.Server/CsvMcp.Server.csproj" />
+    <Project Path="13-excel-export/CsvQuery.Demo/CsvQuery.Demo.csproj" />
+  </Folder>
+  <Folder Name="/14-call-trace/">
+    <Project Path="14-call-trace/CallTrace.csproj" />
+  </Folder>
   <Project Path="06-blazor-pwa/06-blazor-pwa.csproj" />
 </Solution>
