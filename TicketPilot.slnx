@@ -40,5 +40,20 @@
   <Folder Name="/14-call-trace/">
     <Project Path="14-call-trace/CallTrace.csproj" />
   </Folder>
+  <Folder Name="/15-harness-approval/">
+    <Project Path="15-harness-approval/HarnessApproval/HarnessApproval.csproj" />
+  </Folder>
+  <Folder Name="/16-version-drift/">
+    <Project Path="16-version-drift/VersionCheck/VersionCheck.csproj" />
+  </Folder>
+  <Folder Name="/17-nuget-cache/">
+    <Project Path="17-nuget-cache/NuGetCacheReport/NuGetCacheReport.csproj" />
+  </Folder>
+  <Folder Name="/18-harness-todos/">
+    <Project Path="18-harness-todos/HarnessTodos/HarnessTodos.csproj" />
+  </Folder>
+  <Folder Name="/19-context-compaction/">
+    <Project Path="19-context-compaction/ContextCompaction/ContextCompaction.csproj" />
+  </Folder>
   <Project Path="06-blazor-pwa/06-blazor-pwa.csproj" />
 </Solution>

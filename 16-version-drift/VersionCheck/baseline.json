@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-12-17",
+  "description": "每篇文章钉住的包版本。latest 不写死，用 --online 从 NuGet 实时查，避免文章刚发就过时。",
+  "packages": [
+    {
+      "id": "Microsoft.Agents.AI.OpenAI",
+      "pinned": "1.28.0",
+      "note": "第 02 篇钉住；第 15 篇因 Harness 依赖升到 1.29.0"
+    },
+    {
+      "id": "Microsoft.Agents.AI.Harness",
+      "pinned": "1.29.0",
+      "note": "第 15 篇引入"
+    },
+    {
+      "id": "ModelContextProtocol",
+      "pinned": "2.4.0",
+      "note": "第 04 篇钉住"
+    },
+    {
+      "id": "Microsoft.Extensions.Hosting",
+      "pinned": "11.0.0",
+      "note": "MCP Server 宿主"
+    },
+    {
+      "id": "Microsoft.Data.Sqlite",
+      "pinned": "11.0.0",
+      "note": "第 07 篇草稿持久化"
+    }
+  ]
+}

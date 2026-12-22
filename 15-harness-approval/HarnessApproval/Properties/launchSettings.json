@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "HarnessApproval": {
+      "commandName": "Project",
+      "commandLineArgs": "--reject"
+    }
+  }
+}

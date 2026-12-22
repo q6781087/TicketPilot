@@ -24,6 +24,11 @@
 | `12-tool-arguments/` | 12 工具参数只让模型选，不让它编 | `v0.12` | 枚举 schema + 服务端二次校验 + 11 组边界用例 |
 | `13-excel-export/` | 13 工厂没有 API：Excel 导出文件做数据入口 | `v0.13` | CSV UTF-8、字段映射、坏行报告、只读 MCP 查询 |
 | `14-call-trace/` | 14 系统答错了，怎么查到是哪一次调用 | `v0.14` | IChatClient 包装、JSONL 调用日志、错误消息脱敏 |
+| `15-harness-approval/` | 15 提交工单这种工具，得有人点头才准执行 | `v0.15` | Harness 工具审批、同意/拒绝/不包三层对照 |
+| `16-version-drift/` | 16 包又升级了，老文章的代码还能跑吗 | `v0.16` | 包版本体检：扫 csproj、比基线、查 NuGet 最新版 |
+| `17-nuget-cache/` | 17 NuGet 缓存把 C 盘吃掉了 | `v0.17` | 缓存体检：四区大小、大包清单、挪盘配置验证 |
+| `18-harness-todos/` | 18 多步维修，让模型自己拆成待办盯着做完 | `v0.18` | Harness 待办 + 模式切换 + 循环判定，本地 mock 跑通 |
+| `19-context-compaction/` | 19 排障对话越拖越长，把老消息压掉 | `v0.19` | 上下文压缩：滑动窗口/截断/摘要三策略，本地 mock |
 
 ## 技术基线
 
@@ -31,6 +36,9 @@
 |---|---|---|
 | SDK | .NET 10（实测 10.0.401） | 全部项目 `net10.0` |
 | Agent 框架 | Microsoft.Agents.AI.OpenAI 1.28.0 | 国内 OpenAI 兼容端点走这个包 |
+| Harness | Microsoft.Agents.AI.Harness 1.29.0 | 第 15、18 篇；依赖 Microsoft.Agents.AI 1.29.0，会把基础包拉上去 |
+| 上下文压缩 | Microsoft.Agents.AI 1.29.0（Compaction 命名空间） | 第 19 篇；含在核心包内，实验 API，需 `#pragma` 抑制 MAAI001 |
+| OpenAI 包（第 15 篇） | Microsoft.Agents.AI.OpenAI 1.29.0 | 与 Harness 版本对齐，供 `--real` 分支接真实端点 |
 | MCP SDK | ModelContextProtocol 2.4.0 | 稳定版 |
 | SQLite | Microsoft.Data.Sqlite 11.0.0 | 第 07 篇草稿持久化 |
 
@@ -156,6 +164,53 @@ dotnet run -c Release
 模型、耗时、成功状态、输入输出哈希和工具名写进 `App_Data/model-calls.jsonl`。
 默认用本地模拟模型跑一通成功和一通失败调用，错误消息里的 Bearer Key 会被脱敏。
 示例只覆盖非流式调用；流式调用需要在 `GetStreamingResponseAsync` 里同样打点。
+
+### 3h. 第 16 篇：包版本体检
+
+```bash
+cd 16-version-drift/VersionCheck
+dotnet run -c Release                       # 离线：扫 csproj，比基线
+dotnet run -c Release -- ../.. --online     # 联网：再查 NuGet 最新稳定版
+```
+
+工具扫仓库里所有 csproj 的 `PackageReference`，跟 `baseline.json` 里的钉住版本比对，
+挑出仓库内版本不一致、偏离基线、落后最新版的包，并列出具体文件。没有第三方依赖。
+注意 `--online` 会访问 api.nuget.org，离线时那一列显示「未查」，其余检查照常。
+
+### 3i. 第 17 篇：NuGet 缓存体检
+
+```bash
+cd 17-nuget-cache/NuGetCacheReport
+dotnet run -c Release             # 报告四个缓存区位置和大小
+dotnet run -c Release -- --top 20 # 大包清单拉长到前 20
+```
+
+只读不删，扫 global-packages / http-cache / plugins-cache / temp 四个目录，
+按包列出最占空间的项。挪盘的配置示例在 `17-nuget-cache/DiskMoveDemo/nuget.config`，
+只做配置读取验证，不是可构建项目。
+
+### 3j. 第 18 篇：Harness 待办规划
+
+```bash
+cd 18-harness-todos/HarnessTodos
+dotnet run -c Release              # 默认：最终回复只取最后一轮
+dotnet run -c Release -- --all-text # 对照：把每轮文本和循环反馈全拼上
+```
+
+本地 mock，不连真实端点。演示 plan 拆三条待办、切 execute、循环逐条完成、
+待办清空后停止，最后从 session 读回待办与模式验证。接真实端点的写法见第 15 篇。
+
+### 3k. 第 19 篇：上下文压缩
+
+```bash
+cd 19-context-compaction/ContextCompaction
+dotnet run -c Release
+```
+
+本地 mock，不连真实端点。对一段 19 条消息的排障对话，分别用滑动窗口、
+截断、摘要三种策略压缩，打印压缩前后消息数与保留内容，验证 system 指令保留、
+工具调用与结果成对、草稿（独立存储）不受影响。压缩类型是实验 API，文件顶部
+已加 `#pragma` 抑制 MAAI001。
 
 ### 4. 第 07 篇的 SQLite 数据库
 
