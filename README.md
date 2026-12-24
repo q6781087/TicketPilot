@@ -43,7 +43,7 @@
 | OpenAI 包（第 15 篇） | Microsoft.Agents.AI.OpenAI 1.29.0 | 与 Harness 版本对齐，供 `--real` 分支接真实端点 |
 | MCP SDK | ModelContextProtocol 2.4.0 | 稳定版 |
 | SQLite | Microsoft.Data.Sqlite 11.0.0 | 第 07 篇草稿持久化 |
-| 模型抽象（第二季） | Microsoft.Extensions.AI 11.1.0 | 2026-12-23 查 nuspec，有 net10.0 依赖组；第 21 篇用 OrderedFailoverChatClient + DelegatingChatClient，路由/故障转移是实验 API（MEAI001）；IChatClient 继承 IDisposable |
+| 模型抽象（第二季） | Microsoft.Extensions.AI 11.1.0 + Microsoft.Extensions.AI.OpenAI 11.1.0 | 2026-12-23 查 nuspec，有 net10.0 依赖组；第 21 篇用 OrderedFailoverChatClient + DelegatingChatClient，路由/故障转移是实验 API（MEAI001）；IChatClient 继承 IDisposable；OpenAI 包供真实端点接法 |
 
 > GA 之后框架仍有破坏性变更。每篇文章钉死版本，老文章的适配说明会补在对应 tag 的 README 里。
 
@@ -231,13 +231,17 @@ dotnet run -c Release
 
 ```bash
 cd 21-model-gateway/ModelGateway
+# 真实端点（默认）：需要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL 三个环境变量
 dotnet run -c Release
+# 无 Key 离线对照：
+dotnet run -c Release -- --mock
 ```
 
-本地 mock，不连真实端点。`OrderedFailoverChatClient` 串主/备/兜底三个假模型做按序故障转移，
-外层 `WorkshopGateClient` 继承 `DelegatingChatClient` 做按车间（`ChatOptions.AdditionalProperties`）
-限流与计量。四场景：主故障自动切兜底、全挂抛最后异常、按车间限流拦截、按车间计量账本。
-故障转移与路由类型带 MEAI001 实验标记，文件顶 `#pragma` 抑制。
+默认接真实 OpenAI 兼容端点（Key 只走环境变量），主备用不存在的模型名触发真实 HTTP 400，
+兜底用 `LLM_MODEL`，`OrderedFailoverChatClient` 做按序故障转移；外层 `WorkshopGateClient`
+继承 `DelegatingChatClient` 做按车间（`ChatOptions.AdditionalProperties`）限流与计量，
+`CountingChatClient` 记每个模型的调用次数。四场景：主故障自动切兜底、全挂抛最后异常、
+按车间限流拦截、按车间计量账本。故障转移与路由类型带 MEAI001 实验标记，文件顶 `#pragma` 抑制。
 
 ### 4. 第 07 篇的 SQLite 数据库
 
