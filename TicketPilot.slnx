@@ -55,5 +55,11 @@
   <Folder Name="/19-context-compaction/">
     <Project Path="19-context-compaction/ContextCompaction/ContextCompaction.csproj" />
   </Folder>
+  <Folder Name="/20-thin-base/">
+    <Project Path="20-thin-base/ThinBase/ThinBase.csproj" />
+  </Folder>
+  <Folder Name="/21-model-gateway/">
+    <Project Path="21-model-gateway/ModelGateway/ModelGateway.csproj" />
+  </Folder>
   <Project Path="06-blazor-pwa/06-blazor-pwa.csproj" />
 </Solution>

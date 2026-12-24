@@ -29,6 +29,8 @@
 | `17-nuget-cache/` | 17 NuGet 缓存把 C 盘吃掉了 | `v0.17` | 缓存体检：四区大小、大包清单、挪盘配置验证 |
 | `18-harness-todos/` | 18 多步维修，让模型自己拆成待办盯着做完 | `v0.18` | Harness 待办 + 模式切换 + 循环判定，本地 mock 跑通 |
 | `19-context-compaction/` | 19 排障对话越拖越长，把老消息压掉 | `v0.19` | 上下文压缩：滑动窗口/截断/摘要三策略，本地 mock |
+| `20-thin-base/` | 20 一个智能体不需要底座，三个就需要 | `v0.20` | 第二季开篇：薄底座边界，三智能体只写业务、改规则一处生效 |
+| `21-model-gateway/` | 21 一个 IChatClient，对上多个模型 | `v0.21` | 模型网关：主备兜底故障转移 + 按车间限流计量，全 mock |
 
 ## 技术基线
 
@@ -41,6 +43,7 @@
 | OpenAI 包（第 15 篇） | Microsoft.Agents.AI.OpenAI 1.29.0 | 与 Harness 版本对齐，供 `--real` 分支接真实端点 |
 | MCP SDK | ModelContextProtocol 2.4.0 | 稳定版 |
 | SQLite | Microsoft.Data.Sqlite 11.0.0 | 第 07 篇草稿持久化 |
+| 模型抽象（第二季） | Microsoft.Extensions.AI 11.1.0 | 2026-12-23 查 nuspec，有 net10.0 依赖组；第 21 篇用 OrderedFailoverChatClient + DelegatingChatClient，路由/故障转移是实验 API（MEAI001）；IChatClient 继承 IDisposable |
 
 > GA 之后框架仍有破坏性变更。每篇文章钉死版本，老文章的适配说明会补在对应 tag 的 README 里。
 
@@ -211,6 +214,30 @@ dotnet run -c Release
 截断、摘要三种策略压缩，打印压缩前后消息数与保留内容，验证 system 指令保留、
 工具调用与结果成对、草稿（独立存储）不受影响。压缩类型是实验 API，文件顶部
 已加 `#pragma` 抑制 MAAI001。
+
+### 3l. 第 20 篇：薄底座边界
+
+```bash
+cd 20-thin-base/ThinBase
+dotnet run -c Release
+```
+
+零第三方依赖，本地实跑，不连模型。三场景对照：A 三个智能体各复制一套基础设施、
+改审批阈值漏改一处导致绕过审批；B 三个业务智能体挂到同一个 `AgentHost`，改阈值
+一处三处同时生效；C 接入第 4 个智能体只加业务代码、底座零改动。验证验收标准
+「接入第二个、第三个智能体，只写业务代码，不改基础设施」。
+
+### 3m. 第 21 篇：模型网关
+
+```bash
+cd 21-model-gateway/ModelGateway
+dotnet run -c Release
+```
+
+本地 mock，不连真实端点。`OrderedFailoverChatClient` 串主/备/兜底三个假模型做按序故障转移，
+外层 `WorkshopGateClient` 继承 `DelegatingChatClient` 做按车间（`ChatOptions.AdditionalProperties`）
+限流与计量。四场景：主故障自动切兜底、全挂抛最后异常、按车间限流拦截、按车间计量账本。
+故障转移与路由类型带 MEAI001 实验标记，文件顶 `#pragma` 抑制。
 
 ### 4. 第 07 篇的 SQLite 数据库
 
