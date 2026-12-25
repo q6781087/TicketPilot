@@ -1,0 +1,33 @@
+using ScenarioContracts;
+
+namespace WorkshopDashboard.Web;
+
+public sealed record ScenarioInfo(
+    string Episode,
+    string Title,
+    string Subtitle,
+    string Tag,
+    bool SupportsMock,
+    Func<ReportSink, bool, Task<ScenarioReport>> Run);
+
+/// <summary>第二季统一看板的场景目录：新增一篇只加一行。</summary>
+public static class ScenarioCatalog
+{
+    public static IReadOnlyList<ScenarioInfo> All { get; } =
+    [
+        new("20", "一个智能体不需要底座，三个就需要", "薄底座边界：三智能体只写业务、改规则一处生效",
+            "本地逻辑", false, (sink, _) => ThinBase.ThinBaseRunner.RunAsync(sink)),
+        new("21", "一个 IChatClient，对上多个模型", "主备兜底故障转移 + 按车间限流与计量",
+            "真实 AI", true, (sink, mock) => ModelGateway.ModelGatewayRunner.RunAsync(sink, mock)),
+        new("22", "MCP 注册中心：把只读 Server 变成 MCP Hub", "注册/按角色发现/策略二次校验/审计",
+            "真实 AI", true, (sink, mock) => McpHub.McpHubRunner.RunAsync(sink, mock)),
+    ];
+
+    /// <summary>只暴露模型名，不接触 Key 值。</summary>
+    public static bool RealAiReady =>
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LLM_API_KEY")) &&
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LLM_BASE_URL")) &&
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LLM_MODEL"));
+
+    public static string? ModelName => Environment.GetEnvironmentVariable("LLM_MODEL");
+}

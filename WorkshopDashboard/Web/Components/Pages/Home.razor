@@ -1,0 +1,185 @@
+@page "/"
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-kicker">智能体进车间 · 第二季</div>
+            <h1>车间智能体小底座</h1>
+            <p>统一看板 · 真实 AI 实测</p>
+        </div>
+
+        <div class="env @(ScenarioCatalog.RealAiReady ? "env-ok" : "env-warn")">
+            <span class="dot"></span>
+            @if (ScenarioCatalog.RealAiReady)
+            {
+                <span>真实 AI 就绪 · <code>@ScenarioCatalog.ModelName</code></span>
+            }
+            else
+            {
+                <span>未配置真实 AI 环境变量，可用 mock 对照</span>
+            }
+        </div>
+
+        <nav class="nav">
+            <div class="nav-label">场景目录</div>
+            @foreach (var s in ScenarioCatalog.All)
+            {
+                <button class="nav-item @(s.Episode == _selected ? "active" : "")"
+                        @onclick="() => Select(s.Episode)">
+                    <span class="nav-num">@s.Episode</span>
+                    <span class="nav-body">
+                        <span class="nav-title">@s.Title</span>
+                        <span class="nav-sub">@s.Subtitle</span>
+                    </span>
+                    <span class="nav-tag">@s.Tag</span>
+                </button>
+            }
+        </nav>
+
+        <div class="sidebar-foot">
+            Key 只在服务端走环境变量，不进浏览器。
+        </div>
+    </aside>
+
+    <main class="main">
+        @if (Current is not null)
+        {
+            <header class="page-head">
+                <div>
+                    <div class="episode">第 @Current.Episode 篇</div>
+                    <h2>@Current.Title</h2>
+                    <p>@Current.Subtitle</p>
+                </div>
+                <div class="actions">
+                    @if (Current.SupportsMock)
+                    {
+                        <div class="segmented">
+                            <button class="@(!_useMock ? "on" : "")" disabled="@_running"
+                                    @onclick="() => _useMock = false">真实 AI</button>
+                            <button class="@(_useMock ? "on" : "")" disabled="@_running"
+                                    @onclick="() => _useMock = true">mock 对照</button>
+                        </div>
+                    }
+                    <button class="run" disabled="@_running" @onclick="Run">
+                        @(_running ? "运行中…" : "运行场景")
+                    </button>
+                </div>
+            </header>
+
+            @if (_running)
+            {
+                <div class="running">
+                    <span class="spinner"></span>
+                    <span>正在执行「@Current.Title」@(_useMock || !Current.SupportsMock ? "（本地，很快）" : "（真实 AI，约 10 秒，请稍候）")…</span>
+                </div>
+            }
+
+            @if (_error is not null)
+            {
+                <div class="error-box">
+                    <strong>运行失败</strong>
+                    <pre>@_error</pre>
+                </div>
+            }
+
+            @if (_report is not null && !_running)
+            {
+                <div class="report-meta">
+                    <span class="meta-mode">@_report.Mode</span>
+                    <span>耗时 @_report.ElapsedMs ms</span>
+                    <span>@_report.Sections.Count 个环节</span>
+                </div>
+
+                @foreach (var section in _report.Sections)
+                {
+                    <section class="card">
+                        <h3>@section.Title</h3>
+                        @foreach (var b in section.Blocks)
+                        {
+                            @RenderBlock(b)
+                        }
+                    </section>
+                }
+            }
+            else if (!_running && _report is null)
+            {
+                <div class="empty">
+                    <p>点击右上角「运行场景」，在这里查看结构化结果。</p>
+                    <p class="hint">真实 AI 模式会调用服务端配置的大模型；mock 对照离线可跑、不消耗 token。</p>
+                </div>
+            }
+        }
+    </main>
+</div>
+
+@code {
+    private string _selected = "20";
+    private bool _useMock = false;
+    private bool _running = false;
+    private string? _error;
+    private ScenarioReport? _report;
+
+    private ScenarioInfo? Current => ScenarioCatalog.All.FirstOrDefault(s => s.Episode == _selected);
+
+    private void Select(string episode)
+    {
+        _selected = episode;
+        _report = null;
+        _error = null;
+        _useMock = false;
+    }
+
+    private async Task Run()
+    {
+        if (Current is null || _running) return;
+        _running = true;
+        _error = null;
+        _report = null;
+        try
+        {
+            var useMock = Current.SupportsMock && _useMock;
+            var sink = ReportSink.For(Current.Episode, Current.Title, Current.Subtitle, useMock);
+            _report = await Current.Run(sink, useMock);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.ToString();
+        }
+        finally
+        {
+            _running = false;
+        }
+    }
+
+    private static RenderFragment RenderBlock(ReportBlock b) => @<div class="block block-@(b.Kind.ToString().ToLower()) tone-@(b.Tone ?? "neutral")">
+        @switch (b.Kind)
+        {
+            case BlockKind.Text:
+                <div class="line">@b.Text</div>
+                break;
+            case BlockKind.Badge:
+                <span class="badge">@b.Text</span>
+                break;
+            case BlockKind.Callout:
+                <div class="callout">@b.Text</div>
+                break;
+            case BlockKind.Kv:
+                <div class="kv">
+                    <span class="kv-label">@b.Label</span>
+                    <span class="kv-value">@b.Value</span>
+                </div>
+                break;
+            case BlockKind.Table when b.Columns is not null && b.Rows is not null:
+                <table>
+                    <thead><tr>@foreach (var c in b.Columns) { <th>@c</th> }</tr></thead>
+                    <tbody>
+                        @foreach (var row in b.Rows)
+                        {
+                            <tr>@foreach (var cell in row) { <td>@cell</td> }</tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+        }
+    </div>;
+}

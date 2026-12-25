@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>WorkshopDashboard.Web</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ScenarioContracts/ScenarioContracts.csproj" />
+    <ProjectReference Include="../../20-thin-base/ThinBase/ThinBase.csproj" />
+    <ProjectReference Include="../../21-model-gateway/ModelGateway/ModelGateway.csproj" />
+    <ProjectReference Include="../../22-mcp-hub/McpHub/McpHub.csproj" />
+  </ItemGroup>
+
+</Project>

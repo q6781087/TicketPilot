@@ -61,5 +61,12 @@
   <Folder Name="/21-model-gateway/">
     <Project Path="21-model-gateway/ModelGateway/ModelGateway.csproj" />
   </Folder>
+  <Folder Name="/22-mcp-hub/">
+    <Project Path="22-mcp-hub/McpHub/McpHub.csproj" />
+  </Folder>
+  <Folder Name="/WorkshopDashboard/">
+    <Project Path="WorkshopDashboard/ScenarioContracts/ScenarioContracts.csproj" />
+    <Project Path="WorkshopDashboard/Web/WorkshopDashboard.csproj" />
+  </Folder>
   <Project Path="06-blazor-pwa/06-blazor-pwa.csproj" />
 </Solution>

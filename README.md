@@ -30,7 +30,19 @@
 | `18-harness-todos/` | 18 多步维修，让模型自己拆成待办盯着做完 | `v0.18` | Harness 待办 + 模式切换 + 循环判定，本地 mock 跑通 |
 | `19-context-compaction/` | 19 排障对话越拖越长，把老消息压掉 | `v0.19` | 上下文压缩：滑动窗口/截断/摘要三策略，本地 mock |
 | `20-thin-base/` | 20 一个智能体不需要底座，三个就需要 | `v0.20` | 第二季开篇：薄底座边界，三智能体只写业务、改规则一处生效 |
-| `21-model-gateway/` | 21 一个 IChatClient，对上多个模型 | `v0.21` | 模型网关：主备兜底故障转移 + 按车间限流计量，全 mock |
+| `21-model-gateway/` | 21 一个 IChatClient，对上多个模型 | `v0.21` | 模型网关：主备兜底故障转移 + 按车间限流计量，接真实 AI 端点实测（留 `--mock` 对照） |
+| `22-mcp-hub/` | 22 MCP 注册中心：把只读 Server 变成 MCP Hub | `v0.22` | 多 Server 注册/按角色发现/策略二次校验/审计，接真实 AI 端到端 |
+
+### 第二季统一看板（Blazor Web App）
+
+`WorkshopDashboard/` 把第二季各篇的场景结果收拢到一个网页展示，不改动第一季示例：
+
+| 项目 | 说明 |
+|---|---|
+| `WorkshopDashboard/ScenarioContracts/` | 共享结果契约（`ScenarioReport` / `ReportSink` / `ConsoleRenderer`），控制台与网页共用同一份产出 |
+| `WorkshopDashboard/Web/` | Blazor Server 交互看板：左侧选篇、真实 AI/mock 切换、异步运行 + loading、结构化渲染（卡片/表格/徽章/提示条） |
+
+三篇 Runner（20/21/22）同时供各自控制台入口与看板调用，控制台 `dotnet run` 的输出与文章一致。看板用 Server 交互模式，真实 AI 端点走服务端环境变量，Key 不进浏览器。新增一篇只改 `ScenarioCatalog.cs` 加一行。
 
 ## 技术基线
 
@@ -41,7 +53,7 @@
 | Harness | Microsoft.Agents.AI.Harness 1.29.0 | 第 15、18 篇；依赖 Microsoft.Agents.AI 1.29.0，会把基础包拉上去 |
 | 上下文压缩 | Microsoft.Agents.AI 1.29.0（Compaction 命名空间） | 第 19 篇；含在核心包内，实验 API，需 `#pragma` 抑制 MAAI001 |
 | OpenAI 包（第 15 篇） | Microsoft.Agents.AI.OpenAI 1.29.0 | 与 Harness 版本对齐，供 `--real` 分支接真实端点 |
-| MCP SDK | ModelContextProtocol 2.4.0 | 稳定版 |
+| MCP SDK | ModelContextProtocol 2.4.0 | 稳定版；第 22 篇用进程内 Stream 传输 + `McpClient.ListToolsAsync` + `ToolAnnotations` + `DelegatingAIFunction` |
 | SQLite | Microsoft.Data.Sqlite 11.0.0 | 第 07 篇草稿持久化 |
 | 模型抽象（第二季） | Microsoft.Extensions.AI 11.1.0 + Microsoft.Extensions.AI.OpenAI 11.1.0 | 2026-12-23 查 nuspec，有 net10.0 依赖组；第 21 篇用 OrderedFailoverChatClient + DelegatingChatClient，路由/故障转移是实验 API（MEAI001）；IChatClient 继承 IDisposable；OpenAI 包供真实端点接法 |
 
@@ -242,6 +254,32 @@ dotnet run -c Release -- --mock
 继承 `DelegatingChatClient` 做按车间（`ChatOptions.AdditionalProperties`）限流与计量，
 `CountingChatClient` 记每个模型的调用次数。四场景：主故障自动切兜底、全挂抛最后异常、
 按车间限流拦截、按车间计量账本。故障转移与路由类型带 MEAI001 实验标记，文件顶 `#pragma` 抑制。
+
+### 3n. 第 22 篇：MCP 注册中心 Hub
+
+```bash
+cd 22-mcp-hub/McpHub
+# 需要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL 三个环境变量
+dotnet run -c Release
+```
+
+三个只读 MCP Server（工单/备件库存/设备档案，其中 `ReservePart` 是写工具）
+用进程内 Pipe 拼双向流跑真实 MCP 协议，注册进 `McpRegistryHub` 时 `ListToolsAsync` 拉真实工具清单。
+按角色（客服/维修主管）的权限清单 `Discover` 工具，套 `PolicyAIFunction`（继承 `DelegatingAIFunction`）
+做调用前二次校验与审计，工具名统一 `{server}.{tool}`。默认接真实 AI 端点端到端验证模型只能调用被授权的工具。
+业务数据是虚构示例，不接真实业务库。
+
+### 3o. 第二季统一看板（网页展示 20/21/22…）
+
+```bash
+cd WorkshopDashboard/Web
+# 真实 AI 模式需要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL；不配也能用 mock 对照
+dotnet run -c Release
+# 浏览器打开 http://localhost:5000（或 --urls 指定的地址）
+```
+
+左侧选篇，右侧点「运行场景」看结构化结果。第 20 篇是本地逻辑直接跑；21、22 可切「真实 AI / mock 对照」。
+真实 AI 一次约 10 秒，页面先出 loading 再渲染结果。Key 只由服务端读取，浏览器只收到渲染后的结果。
 
 ### 4. 第 07 篇的 SQLite 数据库
 
