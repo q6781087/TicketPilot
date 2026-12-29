@@ -21,6 +21,8 @@ public static class ScenarioCatalog
             "真实 AI", true, (sink, mock) => ModelGateway.ModelGatewayRunner.RunAsync(sink, mock)),
         new("22", "MCP 注册中心：把只读 Server 变成 MCP Hub", "注册/按角色发现/策略二次校验/审计",
             "真实 AI", true, (sink, mock) => McpHub.McpHubRunner.RunAsync(sink, mock)),
+        new("23", "运行时：一个宿主托管多个智能体", "会话/待办/压缩/审批统一走 Harness 中间件",
+            "真实 AI", true, (sink, mock) => AgentRuntime.AgentRuntimeRunner.RunAsync(sink, mock)),
     ];
 
     /// <summary>只暴露模型名，不接触 Key 值。</summary>

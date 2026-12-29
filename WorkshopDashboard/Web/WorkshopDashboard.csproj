@@ -12,6 +12,7 @@
     <ProjectReference Include="../../20-thin-base/ThinBase/ThinBase.csproj" />
     <ProjectReference Include="../../21-model-gateway/ModelGateway/ModelGateway.csproj" />
     <ProjectReference Include="../../22-mcp-hub/McpHub/McpHub.csproj" />
+    <ProjectReference Include="../../23-agent-runtime/AgentRuntime/AgentRuntime.csproj" />
   </ItemGroup>
 
 </Project>
