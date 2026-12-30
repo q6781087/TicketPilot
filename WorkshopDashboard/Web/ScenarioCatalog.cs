@@ -23,6 +23,8 @@ public static class ScenarioCatalog
             "真实 AI", true, (sink, mock) => McpHub.McpHubRunner.RunAsync(sink, mock)),
         new("23", "运行时：一个宿主托管多个智能体", "会话/待办/压缩/审批统一走 Harness 中间件",
             "真实 AI", true, (sink, mock) => AgentRuntime.AgentRuntimeRunner.RunAsync(sink, mock)),
+        new("24", "工具级权限与审批", "按人分权限 / 风险分级 / 分级审批 / 禁止自批 / 审计账本",
+            "真实 AI", false, (sink, _) => ToolRbac.ToolRbacRunner.RunAsync(sink)),
     ];
 
     /// <summary>只暴露模型名，不接触 Key 值。</summary>

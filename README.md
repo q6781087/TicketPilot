@@ -33,6 +33,7 @@
 | `21-model-gateway/` | 21 一个 IChatClient，对上多个模型 | `v0.21` | 模型网关：主备兜底故障转移 + 按车间限流计量，接真实 AI 端点实测（留 `--mock` 对照） |
 | `22-mcp-hub/` | 22 MCP 注册中心：把只读 Server 变成 MCP Hub | `v0.22` | 多 Server 注册/按角色发现/策略二次校验/审计，接真实 AI 端到端 |
 | `23-agent-runtime/` | 23 运行时：一个宿主托管多个智能体 | `v0.23` | 会话/待办/压缩/审批/追踪统一走 Harness 中间件，业务只写 AgentSpec |
+| `24-tool-rbac/` | 24 工具级权限与审批 | `v0.24` | 按人分权限 / 工具风险分级 / 分级审批 / 禁止自批 / 审计账本，接真实 AI 端到端 |
 
 ### 第二季统一看板（Blazor Web App）
 
@@ -43,7 +44,7 @@
 | `WorkshopDashboard/ScenarioContracts/` | 共享结果契约（`ScenarioReport` / `ReportSink` / `ConsoleRenderer`），控制台与网页共用同一份产出 |
 | `WorkshopDashboard/Web/` | Blazor Server 交互看板：左侧选篇、真实 AI/mock 切换、异步运行 + loading、结构化渲染（卡片/表格/徽章/提示条） |
 
-四篇 Runner（20/21/22/23）同时供各自控制台入口与看板调用，控制台 `dotnet run` 的输出与文章一致。看板用 Server 交互模式，真实 AI 端点走服务端环境变量，Key 不进浏览器。新增一篇只改 `ScenarioCatalog.cs` 加一行。
+五篇 Runner（20/21/22/23/24）同时供各自控制台入口与看板调用，控制台 `dotnet run` 的输出与文章一致。看板用 Server 交互模式，真实 AI 端点走服务端环境变量，Key 不进浏览器。新增一篇只改 `ScenarioCatalog.cs` 加一行。
 
 ## 技术基线
 
@@ -281,16 +282,26 @@ dotnet run -c Release -- --mock
 
 `WorkshopRuntime` 一个宿主统一装配 Harness 四类中间件（会话隔离 / 待办 / 滑动窗口压缩 / 工具审批）+ 调用追踪，业务智能体只声明 `AgentSpec`（名字、指令、工具、需审批的工具名）。五场景：统一托管 3 个智能体、会话隔离、模型自选工具、统一审批拦截与人工放行、接入第 4 个智能体宿主 0 改动。
 
-### 3p. 第二季统一看板（网页展示 20/21/22/23）
+### 3p. 第 24 篇：工具级权限与审批
+
+```bash
+cd 24-tool-rbac/ToolRbac
+# 需要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL，默认接真实 AI 端点
+dotnet run -c Release
+```
+
+`ToolRbacGate` 三道闸门：按角色装配工具面（无权工具不进 `ChatOptions.Tools`）、执行前服务端二次校验、审批人权限与高危禁止自批校验。工具按风险分只读/一般写/高危写三级，审批人按角色分批到哪一级。六场景：按角色装配工具面、只读自动放行、越权双闸门、分级审批（班组长批不了高危）、禁止自批、接入第 4 个智能体权限策略 0 改动。
+
+### 3q. 第二季统一看板（网页展示 20/21/22/23/24）
 
 ```bash
 cd WorkshopDashboard/Web
-# 真实 AI 模式需要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL；不配也能用 mock 对照
+# 真实 AI 模式需要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL；不配也能用 mock 对照（第 24 篇仅真实 AI）
 dotnet run -c Release
 # 浏览器打开 http://localhost:5000（或 --urls 指定的地址）
 ```
 
-左侧选篇，右侧点「运行场景」看结构化结果。第 20 篇是本地逻辑直接跑；21、22、23 可切「真实 AI / mock 对照」。
+左侧选篇，右侧点「运行场景」看结构化结果。第 20 篇是本地逻辑直接跑；21、22、23 可切「真实 AI / mock 对照」；24 只用真实 AI。
 真实 AI 一次约 10 秒，页面先出 loading 再渲染结果。Key 只由服务端读取，浏览器只收到渲染后的结果。
 
 ### 4. 第 07 篇的 SQLite 数据库

@@ -70,7 +70,7 @@
             {
                 <div class="running">
                     <span class="spinner"></span>
-                    <span>正在执行「@Current.Title」@(_useMock || !Current.SupportsMock ? "（本地，很快）" : "（真实 AI，约 10 秒，请稍候）")…</span>
+                    <span>正在执行「@Current.Title」@(_useMock || Current.Tag == "本地逻辑" ? "（本地，很快）" : "（真实 AI，约 10 秒，请稍候）")…</span>
                 </div>
             }
 
