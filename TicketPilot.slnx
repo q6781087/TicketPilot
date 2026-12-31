@@ -70,6 +70,9 @@
   <Folder Name="/24-tool-rbac/">
     <Project Path="24-tool-rbac/ToolRbac/ToolRbac.csproj" />
   </Folder>
+  <Folder Name="/25-cost-ledger/">
+    <Project Path="25-cost-ledger/CostLedger/CostLedger.csproj" />
+  </Folder>
   <Folder Name="/WorkshopDashboard/">
     <Project Path="WorkshopDashboard/ScenarioContracts/ScenarioContracts.csproj" />
     <Project Path="WorkshopDashboard/Web/WorkshopDashboard.csproj" />

@@ -14,6 +14,7 @@
     <ProjectReference Include="../../22-mcp-hub/McpHub/McpHub.csproj" />
     <ProjectReference Include="../../23-agent-runtime/AgentRuntime/AgentRuntime.csproj" />
     <ProjectReference Include="../../24-tool-rbac/ToolRbac/ToolRbac.csproj" />
+    <ProjectReference Include="../../25-cost-ledger/CostLedger/CostLedger.csproj" />
   </ItemGroup>
 
 </Project>

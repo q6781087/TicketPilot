@@ -25,6 +25,8 @@ public static class ScenarioCatalog
             "真实 AI", true, (sink, mock) => AgentRuntime.AgentRuntimeRunner.RunAsync(sink, mock)),
         new("24", "工具级权限与审批", "按人分权限 / 风险分级 / 分级审批 / 禁止自批 / 审计账本",
             "真实 AI", false, (sink, _) => ToolRbac.ToolRbacRunner.RunAsync(sink)),
+        new("25", "成本账单：把调用审计升级成按租户出账", "token 计量 / 按模型计价 / 按租户汇总 / 预算告警 / 账本持久化",
+            "真实 AI", false, (sink, _) => CostLedger.CostLedgerRunner.RunAsync(sink)),
     ];
 
     /// <summary>只暴露模型名，不接触 Key 值。</summary>
